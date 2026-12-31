@@ -2,8 +2,14 @@ require 'yaml'
 require 'tmpdir'
 Dir.chdir(File.expand_path('..', __dir__))
 config = YAML.load_file('components/controls.yaml')
-handler = config['fan'][0]['on_state'][0]['lambda']
-dp = config['tuya']['on_datapoint_update'].map{|e|e['then'][0]['lambda']}
+# Match ESPHome code generation: an entity id alone is a pointer;
+# id(entity).member is rewritten to pointer member access.
+def generate(source)
+  source.gsub('id(ceilingfan_fan).', 'ceilingfan_fan->')
+        .gsub('id(ceilingfan_fan)', 'ceilingfan_fan')
+end
+handler = generate(config['fan'][0]['on_state'][0]['lambda'])
+dp = config['tuya']['on_datapoint_update'].map{|e|generate(e['then'][0]['lambda'])}
 cpp = <<~CPP
 #include <cassert>
 #include <cstdint>
@@ -32,9 +38,10 @@ struct Motor {
  fan::FanDirection direction=fan::FanDirection::FORWARD;
  bool has_preset_mode(){return preset;}
  Call make_call(){return {};}
-} ceilingfan_fan;
+} motor_storage;
+Motor *const ceilingfan_fan = &motor_storage;
 void Call::perform(){
- auto &m=ceilingfan_fan;
+ auto &m=*ceilingfan_fan;
  if(!m.state && state==1 && !m.preset && speed<0 && !m.speed) speed=5;
  if(state>=0)m.state=state;
  if(speed>=0){m.speed=speed;m.preset=false;}
@@ -45,7 +52,7 @@ void changed(){#{handler}}
 void power(bool x){#{dp[0]}}
 void level(int x){#{dp[1]}}
 int main(){
- auto &m=ceilingfan_fan;
+ auto &m=*ceilingfan_fan;
  power(false);level(5);assert(!m.state && !m.speed && !writes);
  for(int n=1;n<=5;++n){
   m.make_call().set_state(true).set_speed(n).perform();

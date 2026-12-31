@@ -7,7 +7,7 @@ tuya:
       then:
         - lambda: |-
             id(mcu_update) = true;
-            auto &motor = id(ceilingfan_fan);
+            auto &motor = *id(ceilingfan_fan);
             auto update = motor.make_call();
             update.set_state(x);
             if (x && !motor.state) {
@@ -140,7 +140,7 @@ fan:
     preset_modes: ["Start low"]
     on_state:
       - lambda: |-
-          auto &motor = id(ceilingfan_fan);
+          auto &motor = *id(ceilingfan_fan);
           static bool was_on = false;
           static int previous_level = 0;
           static auto previous_direction = fan::FanDirection::FORWARD;
