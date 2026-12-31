@@ -17,9 +17,19 @@ esphome:
 
     - priority: -100
       then:
-        - delay: 3s
+        - wait_until:
+            condition:
+              lambda: 'return id(sync_mask) == 63;'
+            timeout: 8s
+        - delay: 150ms
         - lambda: |-
+            if (!id(ceilingfan_fan).state)
+              id(ceilingfan_fan).make_call().set_state(false).perform();
             id(starting) = false;
+            if (id(sync_mask) != 63) {
+              ESP_LOGW("skyfan", "Incomplete initial report (mask %u), skipping restore", unsigned(id(sync_mask)));
+              return;
+            }
             // Only a power-on reset qualifies for replay of saved settings.
             if (esp_reset_reason() != ESP_RST_POWERON) return;
             auto light_call = id(ceilingfan_light).make_call();
@@ -40,6 +50,15 @@ esphome:
             fan_call.perform();
 
 globals:
+  - id: sync_mask
+    type: uint8_t
+    initial_value: '0'
+  - id: pending_level
+    type: int
+    initial_value: '0'
+  - id: level_at
+    type: uint32_t
+    initial_value: '0'
   - id: starting
     type: bool
     restore_value: no

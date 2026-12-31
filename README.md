@@ -20,11 +20,14 @@ and colour use DP15, DP16 and DP19. Invalid feedback is ignored. The supported
 colour steps are approximately 3000, 4000 and 5000 K. Power is estimated
 from model tables. Sleep fan consumption is unknown.
 
-For three seconds during startup, control callbacks suppress output.
-On software restart the unit relies on the controller to report state.
-Only an ESP power-on reset replays the independent power preferences.
-Reset reason cannot prove that the motor controller also lost power.
-Commands made in the startup window may be missed. The shared package
+This trial reports speed zero while off. The Start low preset distinguishes
+a plain start (speed 1) from an explicit speed 5. A controller report never
+sends a speed back to the fan. DP3 may arrive up to 300 ms before DP1.
+The boot guard waits for DP1/3/8/15/16/19 and 150 ms of settling time.
+If any are missing at eight seconds, release the guard without replaying
+saved settings. Commands during startup may be missed. Only an ESP power-on
+reset with a complete report applies saved power preferences.
+The shared package
 omits the web server and fallback hotspot. Keep the previous YAML for recovery.
 
 ## Acceptance test
@@ -34,7 +37,7 @@ omits the web server and fallback hotspot. Keep the previous YAML for recovery.
 3. Check encrypted OTA, API connectivity and existing Home Assistant entities.
 4. Verify remote and Home Assistant in both directions at 20/40/60/80/100%.
    Speed 2 should send DP3=2 and leave Normal selected. Look for echoed writes.
-5. Check Eco, Sleep, Normal, timer cancellation and light levels and colours.
+5. Turn off at 100%. Check 0% in HA and Apple Home. Turn on without a speed and check 20%. From off explicitly select 100% and verify speed 5. Check Eco, Sleep, Normal, timer cancellation and light levels and colours.
 6. Restart the ESP with the fan running. Check for unexpected output changes
    and compare reported state with the physical device. Test power restore separately.
 7. Repeat on the second unit only after the first passes. If needed, reinstall
