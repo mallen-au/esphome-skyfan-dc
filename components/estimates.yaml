@@ -1,0 +1,50 @@
+sensor:
+  - platform: wifi_signal
+    name: "${fan_label} WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: template
+    id: fan_power
+    name: "${fan_label} fan input power"
+    unit_of_measurement: "W"
+    device_class: "power"
+    state_class: "measurement"
+    accuracy_decimals: 1
+    lambda: |-
+          static const std::map<std::string, std::array<float, 7>> models = {
+            {"903",  {0, 3, 4.8, 7, 12, 19.5, 32}},
+            {"1203", {0, 3.6, 5.4, 8, 15, 22, 32.5}},
+            {"1204", {0, 3.8, 5.8, 9, 17, 27, 30}},
+            {"1303", {0, 3.9, 5.8, 9, 15.6, 25.2, 31.8}},
+            {"1404", {0, 3.5, 5.5, 8, 15, 23, 38}},
+            {"1503", {0, 3.9, 6, 9, 16, 26, 44.2}}
+          };
+          if (!id(ceilingfan_fan).state) return 0.0f;
+          int spd = id(ceilingfan_fan).speed;
+          if (spd < 0 || spd > 5) return 0.0f;
+          auto it = models.find(id(fan_model_select).current_option());
+          if (it == models.end() || spd == 0) return 0.0f;
+          // Original estimated watts: off, 1, Eco, 2, 3, 4, 5.
+          auto mode = id(datapoint_mode).current_option();
+          if (mode == "Eco") return it->second[2];
+          if (mode == "Sleep") return NAN;
+          return it->second[spd == 1 ? 1 : spd + 1];
+
+  - platform: template
+    id: light_power
+    name: "${fan_label} light input power"
+    unit_of_measurement: "W"
+    disabled_by_default: true
+    device_class: "power"
+    state_class: "measurement"
+    accuracy_decimals: 1
+    lambda: |-
+      return id(ceilingfan_light).current_values.is_on()
+        ? id(ceilingfan_light).current_values.get_brightness() * 20.0f
+        : 0.0f;
+
+  - platform: uptime
+    name: "${fan_label} Uptime"
+    entity_category: diagnostic
+    update_interval: 60s

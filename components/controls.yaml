@@ -1,0 +1,148 @@
+tuya:
+  id: tuyamcu
+  on_datapoint_update:
+    # DP 1 - fan power
+    - sensor_datapoint: 1
+      datapoint_type: bool
+      then:
+        - lambda: |-
+            id(mcu_update) = true;
+            id(ceilingfan_fan).make_call().set_state(x).perform();
+            id(mcu_update) = false;
+        - component.update: light_power
+        - component.update: fan_power
+
+    # DP 3 - fan speed, MCU uses 1-5 directly (confirmed from remote logs)
+    - sensor_datapoint: 3
+      datapoint_type: int
+      then:
+        - lambda: |-
+            if (x >= 1 && x <= 5) {
+              id(mcu_update) = true;
+              id(ceilingfan_fan).make_call().set_speed(x).perform();
+              id(mcu_update) = false;
+            } else {
+              ESP_LOGW("fan", "Unexpected speed value from MCU: %d", x);
+            }
+        - component.update: light_power
+        - component.update: fan_power
+
+    # DP 8 - direction
+    - sensor_datapoint: 8
+      datapoint_type: enum
+      then:
+        - lambda: |-
+            if (x > 1) return;
+            id(mcu_update) = true;
+            id(ceilingfan_fan).make_call()
+              .set_direction((x == 0) ? fan::FanDirection::FORWARD : fan::FanDirection::REVERSE)
+              .perform();
+            id(mcu_update) = false;
+
+    # DP 15 - light power
+    - sensor_datapoint: 15
+      datapoint_type: bool
+      then:
+        - lambda: |-
+            id(mcu_update) = true;
+            id(ceilingfan_light).make_call().set_state(x).perform();
+            id(mcu_update) = false;
+        - component.update: light_power
+        - component.update: fan_power
+
+    # DP 16 - light brightness (1-5)
+    - sensor_datapoint: 16
+      datapoint_type: int
+      then:
+        - lambda: |-
+            if (x < 1 || x > 5) return;
+            id(mcu_update) = true;
+            id(ceilingfan_light).make_call().set_brightness(x / 5.0).perform();
+            id(mcu_update) = false;
+        - component.update: light_power
+        - component.update: fan_power
+
+    # DP 19 - colour temperature (0 = cool, 1 = neutral, 2 = warm)
+    - sensor_datapoint: 19
+      datapoint_type: enum
+      then:
+        - lambda: |-
+            if (x > 2) return;
+            float mireds = (x == 0) ? 200.0 : (x == 1) ? 250.0 : 333.3;
+            id(mcu_update) = true;
+            id(ceilingfan_light).make_call().set_color_temperature(mireds).perform();
+            id(mcu_update) = false;
+
+light:
+  - platform: cwww
+    id: ceilingfan_light
+    name: "${fan_label} Light"
+    cold_white: dummy_cold
+    warm_white: dummy_warm
+    cold_white_color_temperature: 5000 K
+    warm_white_color_temperature: 3000 K
+    constant_brightness: true
+    disabled_by_default: true
+    default_transition_length: 0s
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          id(tuyamcu).set_boolean_datapoint_value(15, true);
+    on_turn_off:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          id(tuyamcu).set_boolean_datapoint_value(15, false);
+    on_state:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          if (!id(ceilingfan_light).current_values.is_on()) return;
+          auto brightness = id(ceilingfan_light).current_values.get_brightness();
+          int discrete_level = (int) roundf(brightness * 5.0f);
+          if (discrete_level < 1) discrete_level = 1;
+          id(tuyamcu).set_integer_datapoint_value(16, discrete_level);
+          float mireds = id(ceilingfan_light).current_values.get_color_temperature();
+          int enum_value = (mireds > 291) ? 2 : (mireds > 225) ? 1 : 0;
+          id(tuyamcu).set_enum_datapoint_value(19, enum_value);
+      - component.update: fan_power
+      - component.update: light_power
+
+fan:
+  - platform: template
+    id: ceilingfan_fan
+    name: "${fan_label}"
+    speed_count: 5
+    has_direction: true
+    has_oscillating: false
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_speed_set:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          if (x >= 1 && x <= 5) id(tuyamcu).set_integer_datapoint_value(3, x);
+    on_turn_on:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          id(tuyamcu).set_boolean_datapoint_value(1, true);
+    on_turn_off:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          id(tuyamcu).set_boolean_datapoint_value(1, false);
+    on_direction_set:
+      - lambda: |-
+          if (id(starting) || id(mcu_update)) return;
+          id(tuyamcu).set_enum_datapoint_value(8, (x == fan::FanDirection::FORWARD) ? 0 : 1);
+    on_state:
+      - component.update: fan_power
+      - component.update: light_power
+
+output:
+  - platform: template
+    id: dummy_warm
+    type: float
+    write_action:
+      - lambda: 'return;'
+  - platform: template
+    id: dummy_cold
+    type: float
+    write_action:
+      - lambda: 'return;'

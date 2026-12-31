@@ -1,0 +1,57 @@
+esphome:
+  on_boot:
+    - priority: 200
+      then:
+        - lambda: |-
+            id(boot_restore_data)[0] = (id(light_power_on_state).current_option() == "Always On") ? 1 :
+                                       (id(light_power_on_state).current_option() == "Always Off") ? 0 :
+                                       id(ceilingfan_light).current_values.is_on() ? 1 : 0;
+            id(boot_restore_data)[1] = (int)(id(ceilingfan_light).current_values.get_brightness() * 5);
+            auto color_temp_mireds = id(ceilingfan_light).current_values.get_color_temperature();
+            id(boot_restore_data)[2] = (color_temp_mireds > 291) ? 2 : (color_temp_mireds > 225) ? 1 : 0;
+            id(boot_restore_data)[3] = (id(fan_power_on_state).current_option() == "Always On") ? 1 :
+                                       (id(fan_power_on_state).current_option() == "Always Off") ? 0 :
+                                       id(ceilingfan_fan).state ? 1 : 0;
+            id(boot_restore_data)[4] = (int)id(ceilingfan_fan).speed;
+            id(boot_restore_data)[5] = (id(ceilingfan_fan).direction == fan::FanDirection::FORWARD) ? 0 : 1;
+
+    - priority: -100
+      then:
+        - delay: 3s
+        - lambda: |-
+            id(starting) = false;
+            // Only a power-on reset qualifies for replay of saved settings.
+            if (esp_reset_reason() != ESP_RST_POWERON) return;
+            auto light_call = id(ceilingfan_light).make_call();
+            light_call.set_state(id(boot_restore_data)[0]);
+            if (id(boot_restore_data)[0]) {
+              light_call.set_brightness((id(boot_restore_data)[1] > 0 ? id(boot_restore_data)[1] : 1) / 5.0);
+              float mireds[] = {200.0, 250.0, 333.3};
+              light_call.set_color_temperature(mireds[id(boot_restore_data)[2]]);
+            }
+            light_call.perform();
+            auto fan_call = id(ceilingfan_fan).make_call();
+            fan_call.set_state(id(boot_restore_data)[3]);
+            if (id(boot_restore_data)[3]) {
+              int spd = id(boot_restore_data)[4];
+              fan_call.set_speed((spd >= 1 && spd <= 5) ? spd : (spd == 6 ? 5 : 1));
+              fan_call.set_direction(id(boot_restore_data)[5] ? fan::FanDirection::REVERSE : fan::FanDirection::FORWARD);
+            }
+            fan_call.perform();
+
+globals:
+  - id: starting
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+  - id: boot_restore_data
+    type: int[6]
+    restore_value: no
+    initial_value: '{0,0,0,0,0,0}'
+
+  # True while applying a state change that came FROM the MCU (remote/wall),
+  # so the fan/light triggers don't echo it straight back over UART.
+  - id: mcu_update
+    type: bool
+    restore_value: no
+    initial_value: 'false'

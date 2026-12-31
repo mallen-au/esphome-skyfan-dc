@@ -1,0 +1,13 @@
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: arduino
+
+logger:
+uart:
+  rx_pin: GPIO21
+  tx_pin: GPIO20
+  baud_rate: 9600
+
+status_led:
+  pin: GPIO8

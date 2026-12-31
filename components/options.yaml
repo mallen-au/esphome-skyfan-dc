@@ -1,0 +1,78 @@
+select:
+  - platform: template
+    name: "${fan_label} Model"
+    id: fan_model_select
+    optimistic: true
+    restore_value: true
+    options:
+      - "903"
+      - "1203"
+      - "1204"
+      - "1303"
+      - "1404"
+      - "1503"
+    initial_option: "1203"
+    icon: "mdi:fan"
+    entity_category: config
+
+  - platform: template
+    name: "${fan_label} Light Power On State"
+    id: light_power_on_state
+    icon: mdi:light-recessed
+    entity_category: config
+    optimistic: true
+    options:
+      - "Restore"
+      - "Always On"
+      - "Always Off"
+    initial_option: "Restore"
+    restore_value: true
+    disabled_by_default: true
+
+  - platform: template
+    name: "${fan_label} Power On State"
+    id: fan_power_on_state
+    icon: mdi:fan
+    entity_category: config
+    optimistic: true
+    options:
+      - "Restore"
+      - "Always On"
+      - "Always Off"
+    initial_option: "Restore"
+    restore_value: true
+
+  - platform: tuya
+    id: datapoint_mode
+    tuya_id: tuyamcu
+    name: "${fan_label} Mode"
+    enum_datapoint: 2
+    options:
+      0: "Normal"
+      1: "Eco"
+      2: "Sleep"
+    disabled_by_default: false
+    on_value:
+      then:
+        - component.update: fan_power
+
+  - platform: tuya
+    id: datapoint_timer
+    tuya_id: tuyamcu
+    name: "${fan_label} Timer"
+    enum_datapoint: 22
+    options:
+      0: "Off"
+      1: "1 Hour"
+      2: "2 Hours"
+      3: "3 Hours"
+      4: "4 Hours"
+      5: "5 Hours"
+      6: "6 Hours"
+      7: "7 Hours"
+      8: "8 Hours"
+      9: "9 Hours"
+      10: "10 Hours"
+      11: "11 Hours"
+      12: "12 Hours"
+    disabled_by_default: true

@@ -1,0 +1,10 @@
+packages:
+  board_c3: !include hardware/esp32-c3.yaml
+  startup: !include components/startup.yaml
+  controls: !include components/controls.yaml
+  options: !include components/options.yaml
+  estimates: !include components/estimates.yaml
+
+ota:
+  - platform: esphome
+    encryption:

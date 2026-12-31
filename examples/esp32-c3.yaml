@@ -1,0 +1,13 @@
+substitutions:
+  fan_label: Example Ceiling Fan
+esphome:
+  name: example-skyfan
+  friendly_name: ${fan_label}
+packages:
+  skyfan: !include ../skyfan.yaml
+api:
+  encryption:
+    key: !secret example_skyfan_key
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
