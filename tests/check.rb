@@ -7,7 +7,8 @@ def expand(file)
     out.merge(component) { |_, a, b| a.merge(b) }
   end.merge('ota' => config['ota'])
 end
-c3 = expand('skyfan.yaml')
+c3 = expand('skyfan-esp32-c3.yaml')
+raise unless YAML.load_file('skyfan.yaml')['packages']=={'legacy_c3'=>'skyfan-esp32-c3.yaml'}
 d1 = expand('skyfan-esp8266.yaml')
 raise unless c3['esp32']['board']=='esp32-c3-devkitm-1' && !c3.key?('esp8266')
 raise unless c3['uart'].values_at('rx_pin','tx_pin')==%w[GPIO21 GPIO20]

@@ -4,7 +4,7 @@ esphome:
   name: example-skyfan
   friendly_name: ${fan_label}
 packages:
-  skyfan: github://mallen-au/esphome-skyfan-dc/skyfan.yaml@main
+  skyfan: github://mallen-au/esphome-skyfan-dc/skyfan-esp32-c3.yaml@main
 api:
   encryption:
     key: !secret example_skyfan_key

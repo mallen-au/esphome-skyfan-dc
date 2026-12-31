@@ -7,7 +7,7 @@ been compiled or tested on the physical module.
 
 | Hardware | Package | RX / TX | Status LED | Status |
 | --- | --- | --- | --- | --- |
-| ESP32-C3 DevKitM-1 | `skyfan.yaml` | GPIO21 / GPIO20 | GPIO8 | Pilot speed and light tests passed |
+| ESP32-C3 DevKitM-1 | `skyfan-esp32-c3.yaml` | GPIO21 / GPIO20 | GPIO8 | Pilot speed and light tests passed |
 | ESP8266 D1 Mini | `skyfan-esp8266.yaml` | GPIO3 / GPIO1 | GPIO2 inverted | Awaiting compilation and hardware test |
 
 The ESP8266 also uses GPIO4/GPIO5 for I2C, disables serial logging to
@@ -15,7 +15,9 @@ avoid interfering with Tuya UART, and enables flash-backed preferences.
 Its reset-reason handling differs from the ESP32-C3. A reset reason does
 not establish whether the fan controller also lost power.
 
-Keep all device keys outside Git.
+Keep all device keys outside Git. The old `skyfan.yaml` entry remains a
+compatibility alias for existing ESP32-C3 installations. Use the explicitly
+named hardware entry for all new configurations.
 
 ## Build
 
