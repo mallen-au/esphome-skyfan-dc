@@ -1,0 +1,28 @@
+# ESP8266 D1 Mini SkyFan module, matching the existing bedroom hardware.
+esp8266:
+  board: d1_mini
+  restore_from_flash: true
+
+esphome:
+  includes:
+    - "<Esp.h>"
+  includes_c:
+    - "<user_interface.h>"
+
+logger:
+  baud_rate: 0
+
+i2c:
+  sda: GPIO4
+  scl: GPIO5
+  scan: true
+
+uart:
+  rx_pin: GPIO3
+  tx_pin: GPIO1
+  baud_rate: 9600
+
+status_led:
+  pin:
+    number: GPIO2
+    inverted: true

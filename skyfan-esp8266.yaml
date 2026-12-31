@@ -1,0 +1,11 @@
+# Experimental: validate on the D1 Mini before installing to other devices.
+packages:
+  board_8266: !include hardware/esp8266.yaml
+  startup: !include components/startup.yaml
+  controls: !include components/controls.yaml
+  options: !include components/options.yaml
+  estimates: !include components/estimates.yaml
+
+ota:
+  - platform: esphome
+    encryption:

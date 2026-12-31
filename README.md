@@ -1,16 +1,32 @@
 # SkyFan DC for ESPHome
 
-Private ESP32-C3 pilot for the SKY1203 with light. Test one fan at a time.
-No ESP8266 support in this revision. Keep all device keys outside Git.
+ESPHome packages for SkyFan DC ceiling fans. The ESP32-C3 five-speed
+implementation has been tested on a SKY1203 with light in the Sitting Room.
+The ESP8266 D1 Mini package is experimental: its new firmware has not yet
+been compiled or tested on the physical module.
+
+| Hardware | Package | RX / TX | Status LED | Status |
+| --- | --- | --- | --- | --- |
+| ESP32-C3 DevKitM-1 | `skyfan.yaml` | GPIO21 / GPIO20 | GPIO8 | Pilot speed and light tests passed |
+| ESP8266 D1 Mini | `skyfan-esp8266.yaml` | GPIO3 / GPIO1 | GPIO2 inverted | Awaiting compilation and hardware test |
+
+The ESP8266 also uses GPIO4/GPIO5 for I2C, disables serial logging to
+avoid interfering with Tuya UART, and enables flash-backed preferences.
+Its reset-reason handling differs from the ESP32-C3. A reset reason does
+not establish whether the fan controller also lost power.
+
+Keep all device keys outside Git.
 
 ## Build
 
-Copy the repository under an ESPHome configuration directory. Adapt
-examples/esp32-c3.yaml with a unique hostname, label and API key reference.
+Adapt the matching example under `examples/` with your unique hostname,
+label and API key reference. ESPHome fetches the package directly from
+this public GitHub repository. Select the correct hardware package before
+compiling. Versions can be pinned to specific commits for repeatability.
 Keep the original encrypted API key when upgrading. Use ESPHome 2026.12.3
 with encrypted OTA already offered or required. Run esphome config and
 esphome compile against the device YAML before wireless installation.
-The supplied private trial files expand the same packages for Device Builder.
+Never install the ESP32-C3 package on an ESP8266 or vice versa.
 
 ## Behaviour
 
@@ -20,15 +36,14 @@ and colour use DP15, DP16 and DP19. Invalid feedback is ignored. The supported
 colour steps are approximately 3000, 4000 and 5000 K. Power is estimated
 from model tables. Sleep fan consumption is unknown.
 
-This trial reports speed zero while off. The Start low preset distinguishes
+The shared controls report speed zero while off. The Start low preset distinguishes
 a plain start (speed 1) from an explicit speed 5. A controller report never
 sends a speed back to the fan. DP3 may arrive up to 300 ms before DP1.
 The boot guard waits for DP1/3/8/15/16/19 and 150 ms of settling time.
 If any are missing at eight seconds, release the guard without replaying
 saved settings. Commands during startup may be missed. Only an ESP power-on
 reset with a complete report applies saved power preferences.
-The shared package
-omits the web server and fallback hotspot. Keep the previous YAML for recovery.
+The shared package omits the web server and fallback hotspot. Keep the previous YAML for recovery.
 
 ## Acceptance test
 

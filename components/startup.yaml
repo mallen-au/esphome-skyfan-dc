@@ -31,7 +31,13 @@ esphome:
               return;
             }
             // Only a power-on reset qualifies for replay of saved settings.
+            #if defined(USE_ESP32)
             if (esp_reset_reason() != ESP_RST_POWERON) return;
+            #elif defined(USE_ESP8266)
+            if (ESP.getResetInfoPtr()->reason != REASON_DEFAULT_RST) return;
+            #else
+            return;
+            #endif
             auto light_call = id(ceilingfan_light).make_call();
             light_call.set_state(id(boot_restore_data)[0]);
             if (id(boot_restore_data)[0]) {
