@@ -2,13 +2,14 @@
 
 ESPHome packages for SkyFan DC ceiling fans. The ESP32-C3 five-speed
 implementation has been tested on a SKY1203 with light in the Sitting Room.
-The ESP8266 D1 Mini package is experimental: its new firmware has not yet
-been compiled or tested on the physical module.
+The ESP8266 D1 Mini package has compiled and run on a
+SKY1203. Home Assistant reported speeds 1, 2 and 5 and zero while off.
+Full remote, mode and power-restoration tests remain outstanding.
 
 | Hardware | Package | RX / TX | Status LED | Status |
 | --- | --- | --- | --- | --- |
 | ESP32-C3 DevKitM-1 | `skyfan-esp32-c3.yaml` | GPIO21 / GPIO20 | GPIO8 | Pilot speed and light tests passed |
-| ESP8266 D1 Mini | `skyfan-esp8266.yaml` | GPIO3 / GPIO1 | GPIO2 inverted | Awaiting compilation and hardware test |
+| ESP8266 D1 Mini | `skyfan-esp8266.yaml` | GPIO3 / GPIO1 | GPIO2 inverted | Initial hardware test passed |
 
 The ESP8266 also uses GPIO4/GPIO5 for I2C, disables serial logging to
 avoid interfering with Tuya UART, and enables flash-backed preferences.
@@ -45,7 +46,26 @@ The boot guard waits for DP1/3/8/15/16/19 and 150 ms of settling time.
 If any are missing at eight seconds, release the guard without replaying
 saved settings. Commands during startup may be missed. Only an ESP power-on
 reset with a complete report applies saved power preferences.
-The shared package omits the web server and fallback hotspot. Keep the previous YAML for recovery.
+The base hardware packages omit the regular web server. The examples
+also load the optional recovery package for Wi-Fi outages.
+
+## Wi-Fi recovery
+
+Include `components/recovery.yaml` alongside the matching board package,
+as shown in both examples. Set `skyfan_fallback_password` in your local
+substitutions (or local secrets.yaml) to a strong WPA passphrase of at
+least eight characters. Do not commit recovery passwords.
+
+If Wi-Fi remains disconnected for 90 seconds, ESPHome starts its
+device-specific access point. Connect to it and open http://192.168.4.1/
+to configure Wi-Fi. The captive portal also offers firmware recovery;
+therefore anyone who joins the hotspot has access to recovery functions.
+The regular web server is still disabled. Normal ESPHome OTA requires
+encryption. Update your local Wi-Fi secrets before the next build.
+
+Existing devices can continue using the base package without recovery
+until their YAML includes this optional package. Keep the last working
+YAML. Confirm fallback operation on both boards before relying on it.
 
 ## Acceptance test
 

@@ -30,4 +30,13 @@ raise unless d1['esphome']['includes']==['<Esp.h>'] && d1['esphome']['includes_c
   raise unless cfg['ota'].first.key?('encryption')
 end
 %w[fan tuya select sensor light output globals ota].each { |key| raise unless c3[key]==d1[key] }
-puts 'Both board package structures OK; shared controls identical'
+recovery = YAML.load_file('components/recovery.yaml')
+raise unless recovery['wifi']['ap']['password']=='${skyfan_fallback_password}'
+raise unless recovery['wifi']['ap']['ap_timeout']=='90s' && recovery.key?('captive_portal')
+raise if recovery.key?('web_server')
+%w[esp32-c3 esp8266].each do |board|
+  example = YAML.load_file("examples/#{board}.yaml")
+  raise unless example['packages']['skyfan']['files'].include?('components/recovery.yaml')
+  raise unless example['substitutions']['skyfan_fallback_password']=='skyfan_fallback_password'
+end
+puts 'Both board package structures OK; shared controls identical; optional recovery OK'

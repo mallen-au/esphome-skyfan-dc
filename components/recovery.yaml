@@ -1,0 +1,9 @@
+# Optional recovery package, for either SkyFan hardware type.
+# Supply skyfan_fallback_password in the device's local YAML or secrets.
+# Each hotspot uses its own device name and appears only if Wi-Fi fails.
+wifi:
+  ap:
+    password: "${skyfan_fallback_password}"
+    ap_timeout: 90s
+
+captive_portal:

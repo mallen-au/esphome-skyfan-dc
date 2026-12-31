@@ -1,10 +1,14 @@
 substitutions:
+  skyfan_fallback_password: !secret skyfan_fallback_password
   fan_label: Example Ceiling Fan
 esphome:
   name: example-skyfan
   friendly_name: ${fan_label}
 packages:
-  skyfan: github://mallen-au/esphome-skyfan-dc/skyfan-esp32-c3.yaml@main
+  skyfan:
+    url: https://github.com/mallen-au/esphome-skyfan-dc.git
+    ref: main
+    files: [skyfan-esp32-c3.yaml, components/recovery.yaml]
 api:
   encryption:
     key: !secret example_skyfan_key

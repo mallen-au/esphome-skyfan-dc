@@ -1,5 +1,6 @@
 # Experimental: only for confirmed ESP8266 D1 Mini modules.
 substitutions:
+  skyfan_fallback_password: !secret skyfan_fallback_password
   fan_label: Example Bedroom Ceiling Fan
 
 esphome:
@@ -7,7 +8,10 @@ esphome:
   friendly_name: ${fan_label}
 
 packages:
-  skyfan: github://mallen-au/esphome-skyfan-dc/skyfan-esp8266.yaml@main
+  skyfan:
+    url: https://github.com/mallen-au/esphome-skyfan-dc.git
+    ref: main
+    files: [skyfan-esp8266.yaml, components/recovery.yaml]
 
 api:
   encryption:
